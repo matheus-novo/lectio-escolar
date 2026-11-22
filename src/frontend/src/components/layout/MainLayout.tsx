@@ -1,6 +1,7 @@
 import {
   BookMarked,
   BookOpen,
+  FolderOpen,
   Library,
   LogOut,
   Menu,
@@ -17,7 +18,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import type { PerfilUsuario } from '../../types';
 
 interface NavMenuItem {
-  label: string;
+  label: string | ((role: PerfilUsuario) => string);
   to: string;
   icon: typeof Library;
   allowedRoles: PerfilUsuario[];
@@ -29,6 +30,12 @@ const MENU_ITEMS: NavMenuItem[] = [
     to: '/painel',
     icon: Library,
     allowedRoles: ['Administrador', 'Professor', 'Aluno'],
+  },
+  {
+    label: (role) => (role === 'Administrador' ? 'Gestão do Acervo' : 'Meus Materiais'),
+    to: '/docente/materiais',
+    icon: FolderOpen,
+    allowedRoles: ['Administrador', 'Professor'],
   },
   {
     label: 'Usuários',
@@ -186,6 +193,8 @@ export function MainLayout() {
           </p>
           {visibleMenuItems.map((item) => {
             const Icon = item.icon;
+            const resolvedLabel =
+              typeof item.label === 'function' && role ? item.label(role) : String(item.label);
             return (
               <NavLink
                 key={item.to}
@@ -200,7 +209,7 @@ export function MainLayout() {
                 }
               >
                 <Icon className="h-5 w-5 shrink-0" />
-                <span>{item.label}</span>
+                <span>{resolvedLabel}</span>
               </NavLink>
             );
           })}

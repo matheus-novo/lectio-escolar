@@ -6,6 +6,7 @@ import { Disciplinas } from '../pages/admin/Disciplinas';
 import { Turmas } from '../pages/admin/Turmas';
 import { Usuarios } from '../pages/admin/Usuarios';
 import { Dashboard } from '../pages/Dashboard';
+import { MateriaisDocente } from '../pages/docente/MateriaisDocente';
 import { Login } from '../pages/Login';
 import { Perfil } from '../pages/Perfil';
 
@@ -26,6 +27,7 @@ export function AppRoutes() {
           <Route
             element={<ProtectedRoute allowedRoles={['Administrador', 'Professor']} />}
           >
+            <Route path="/docente/materiais" element={<MateriaisDocente />} />
             <Route path="/admin/usuarios" element={<Usuarios />} />
           </Route>
 
