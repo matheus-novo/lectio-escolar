@@ -2,6 +2,7 @@ import {
   BookMarked,
   BookOpen,
   FolderOpen,
+  Home,
   Library,
   LogOut,
   Menu,
@@ -26,8 +27,14 @@ interface NavMenuItem {
 
 const MENU_ITEMS: NavMenuItem[] = [
   {
-    label: 'Início da Biblioteca',
+    label: 'Início',
     to: '/painel',
+    icon: Home,
+    allowedRoles: ['Administrador', 'Professor', 'Aluno'],
+  },
+  {
+    label: 'Biblioteca',
+    to: '/biblioteca',
     icon: Library,
     allowedRoles: ['Administrador', 'Professor', 'Aluno'],
   },

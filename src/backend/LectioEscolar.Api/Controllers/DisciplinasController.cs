@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using LectioEscolar.Api.Data;
 using LectioEscolar.Api.Dtos;
 using LectioEscolar.Api.Entities;
@@ -30,6 +31,17 @@ namespace LectioEscolar.Api.Controllers
                 .Include(d => d.Turma)
                 .Include(d => d.Professor)
                 .AsQueryable();
+
+            if (User.IsInRole("Aluno"))
+            {
+                var alunoIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                var alunoId = int.TryParse(alunoIdClaim, out var parsedId) ? parsedId : 0;
+
+                query = query.Where(d =>
+                    d.Ativo &&
+                    d.Turma.Ativo &&
+                    _context.AlunosTurmas.Any(at => at.AlunoId == alunoId && at.TurmaId == d.TurmaId));
+            }
 
             if (turmaId.HasValue)
             {
@@ -75,6 +87,25 @@ namespace LectioEscolar.Api.Controllers
             if (disciplina == null)
             {
                 return NotFound(new { mensagem = "Disciplina não encontrada." });
+            }
+
+            if (User.IsInRole("Aluno"))
+            {
+                if (!disciplina.Ativo || !disciplina.Turma.Ativo)
+                {
+                    return NotFound(new { mensagem = "Disciplina não encontrada." });
+                }
+
+                var alunoIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                var alunoId = int.TryParse(alunoIdClaim, out var parsedId) ? parsedId : 0;
+
+                var alunoMatriculado = await _context.AlunosTurmas.AnyAsync(at =>
+                    at.AlunoId == alunoId && at.TurmaId == disciplina.TurmaId);
+
+                if (!alunoMatriculado)
+                {
+                    return Forbid();
+                }
             }
 
             var response = new DisciplinaResponseDto

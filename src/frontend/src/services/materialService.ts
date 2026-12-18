@@ -1,4 +1,5 @@
-import api from './api';
+import axios from 'axios';
+import api, { extractErrorMessage } from './api';
 import {
   normalizeCategoriaMaterial,
   type ApiMessageResponse,
@@ -36,6 +37,42 @@ function buildFilterParams(filters: MaterialFilters): Record<string, string | nu
   if (filters.ativo !== undefined) params.ativo = filters.ativo;
 
   return params;
+}
+
+/**
+ * Extrai mensagem de erro legível mesmo quando a requisição usou `responseType: 'blob'`,
+ * em que o corpo JSON de erro (403, 404, 400) chega encapsulado em um `Blob`.
+ */
+export async function extractBlobErrorMessage(
+  error: unknown,
+  fallbackMessage: string
+): Promise<string> {
+  if (axios.isAxiosError(error)) {
+    const status = error.response?.status;
+    const responseData: unknown = error.response?.data;
+
+    if (responseData instanceof Blob) {
+      try {
+        const text = await responseData.text();
+        if (text) {
+          const parsed = JSON.parse(text) as { mensagem?: string; message?: string };
+          if (parsed.mensagem) return parsed.mensagem;
+          if (parsed.message) return parsed.message;
+        }
+      } catch {
+        // Ignora erro de parse caso o Blob não seja JSON
+      }
+    }
+
+    if (status === 403) {
+      return 'Você não tem permissão para acessar este material (verifique sua turma).';
+    }
+    if (status === 404) {
+      return 'Material não encontrado ou indisponível no servidor.';
+    }
+  }
+
+  return extractErrorMessage(error, fallbackMessage);
 }
 
 export const materialService = {
@@ -118,6 +155,15 @@ export const materialService = {
   async remove(id: number): Promise<ApiMessageResponse> {
     const { data } = await api.delete<ApiMessageResponse>(`/materiais/${id}`);
     return data;
+  },
+
+  async getPreviewBlobUrl(id: number): Promise<string> {
+    const response = await api.get<Blob>(`/materiais/${id}/preview`, {
+      responseType: 'blob',
+    });
+
+    const pdfBlob = new Blob([response.data], { type: 'application/pdf' });
+    return window.URL.createObjectURL(pdfBlob);
   },
 
   async download(id: number, nomeOriginal: string): Promise<void> {
