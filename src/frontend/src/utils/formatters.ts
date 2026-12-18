@@ -32,3 +32,21 @@ export function getFileExtension(filename: string): string {
   }
   return filename.slice(lastDot).toLowerCase();
 }
+
+export function getFileExtensionLabel(filename: string): string {
+  const ext = getFileExtension(filename);
+  if (!ext) {
+    return 'ARQUIVO';
+  }
+  return ext.slice(1).toUpperCase();
+}
+
+export function isPdfFile(nomeOriginal: string, contentType?: string): boolean {
+  if (getFileExtension(nomeOriginal) === '.pdf') {
+    return true;
+  }
+  if (contentType && contentType.toLowerCase().includes('application/pdf')) {
+    return true;
+  }
+  return false;
+}
